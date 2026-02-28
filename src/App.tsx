@@ -7,6 +7,7 @@ import { LeadCard } from './components/LeadCard'
 import { DetailPanel } from './components/DetailPanel'
 import { MetricsBar } from './components/MetricsBar'
 import { Filters } from './components/Filters'
+import { BottomNav } from './components/BottomNav'
 
 export default function App() {
   const [leads, setLeads] = useState<Lead[]>(getInitialLeads)
@@ -16,6 +17,8 @@ export default function App() {
   const [filterTier, setFilterTier] = useState<number | null>(null)
   const [filterCategory, setFilterCategory] = useState<string | null>(null)
   const [filterStage, setFilterStage] = useState<Stage | null>(null)
+  const [mobileView, setMobileView] = useState<'board' | 'metrics' | 'filters'>('board')
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   useEffect(() => { saveLeads(leads) }, [leads])
 
@@ -36,6 +39,8 @@ export default function App() {
 
   const categories = useMemo(() => [...new Set(leads.map(l => l.category))].sort(), [leads])
 
+  const hasActiveFilters = !!(search || filterTier || filterCategory || filterStage)
+
   function handleDragStart(e: DragStartEvent) {
     setActiveId(e.active.id as number)
   }
@@ -54,10 +59,14 @@ export default function App() {
     setSelectedLead(updated)
   }
 
+  function clearFilters() {
+    setSearch(''); setFilterTier(null); setFilterCategory(null); setFilterStage(null)
+  }
+
   const activeLead = activeId ? leads.find(l => l.id === activeId) : null
 
   return (
-    <div className="min-h-screen bg-dark-900">
+    <div className="min-h-screen bg-dark-900 pb-16 md:pb-0">
       <header className="sticky top-0 z-30 bg-dark-800/95 backdrop-blur border-b border-dark-600">
         <div className="px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -68,25 +77,74 @@ export default function App() {
             <span className="text-dark-400 hidden sm:inline">|</span>
             <span className="text-sm text-gray-400 hidden sm:inline">Sales Pipeline</span>
           </div>
-          <button
-            onClick={() => { localStorage.removeItem('solar-leads'); setLeads(getInitialLeads()); }}
-            className="text-xs text-dark-400 hover:text-white transition px-2 py-1 rounded hover:bg-dark-600"
-          >
-            איפוס
-          </button>
+          <div className="flex items-center gap-2">
+            {/* Mobile filter toggle */}
+            <button
+              onClick={() => setFiltersOpen(!filtersOpen)}
+              className={`md:hidden text-xs px-2.5 py-1.5 rounded-lg transition flex items-center gap-1 ${
+                filtersOpen ? 'bg-brand-blue text-white' : 'bg-dark-600 text-dark-400 hover:text-white'
+              }`}
+            >
+              🔍 סינון
+              {hasActiveFilters && <span className="w-1.5 h-1.5 rounded-full bg-brand-orange" />}
+            </button>
+            <button
+              onClick={() => { localStorage.removeItem('solar-leads'); setLeads(getInitialLeads()); }}
+              className="text-xs text-dark-400 hover:text-white transition px-2 py-1 rounded hover:bg-dark-600"
+            >
+              איפוס
+            </button>
+          </div>
         </div>
-        <MetricsBar leads={leads} />
-        <Filters
-          search={search} onSearch={setSearch}
-          filterTier={filterTier} onFilterTier={setFilterTier}
-          filterCategory={filterCategory} onFilterCategory={setFilterCategory}
-          filterStage={filterStage} onFilterStage={setFilterStage}
-          categories={categories}
-        />
+        {/* Metrics: always visible on desktop, toggled on mobile via bottom nav */}
+        <div className="hidden md:block">
+          <MetricsBar leads={leads} />
+        </div>
+        {mobileView === 'metrics' && (
+          <div className="md:hidden">
+            <MetricsBar leads={leads} vertical />
+          </div>
+        )}
+        {/* Filters: always visible on desktop */}
+        <div className="hidden md:block">
+          <Filters
+            search={search} onSearch={setSearch}
+            filterTier={filterTier} onFilterTier={setFilterTier}
+            filterCategory={filterCategory} onFilterCategory={setFilterCategory}
+            filterStage={filterStage} onFilterStage={setFilterStage}
+            categories={categories}
+          />
+        </div>
       </header>
 
+      {/* Mobile filter drawer */}
+      {filtersOpen && (
+        <div className="md:hidden fixed inset-0 z-40 flex flex-col">
+          <div className="flex-1 bg-black/50" onClick={() => setFiltersOpen(false)} />
+          <div className="bg-dark-800 border-t border-dark-600 rounded-t-2xl p-4 space-y-3 animate-slide-up">
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="text-sm font-semibold text-white">סינון</h3>
+              <div className="flex gap-2">
+                {hasActiveFilters && (
+                  <button onClick={clearFilters} className="text-xs text-brand-orange">נקה הכל</button>
+                )}
+                <button onClick={() => setFiltersOpen(false)} className="w-8 h-8 rounded-lg bg-dark-600 flex items-center justify-center text-white">✕</button>
+              </div>
+            </div>
+            <Filters
+              search={search} onSearch={setSearch}
+              filterTier={filterTier} onFilterTier={setFilterTier}
+              filterCategory={filterCategory} onFilterCategory={setFilterCategory}
+              filterStage={filterStage} onFilterStage={setFilterStage}
+              categories={categories}
+              vertical
+            />
+          </div>
+        </div>
+      )}
+
       <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-        <div className="flex gap-3 p-4 overflow-x-auto min-h-[calc(100vh-180px)]" style={{ direction: 'ltr' }}>
+        <div className="flex gap-3 p-4 overflow-x-auto min-h-[calc(100vh-180px)] snap-x snap-mandatory md:snap-none" style={{ direction: 'ltr' }}>
           {STAGES.map(stage => (
             <KanbanColumn
               key={stage.key}
@@ -108,6 +166,15 @@ export default function App() {
           onUpdate={updateLead}
         />
       )}
+
+      {/* Mobile bottom navigation */}
+      <BottomNav
+        activeView={mobileView}
+        onChangeView={setMobileView}
+        onOpenFilters={() => setFiltersOpen(true)}
+        hasActiveFilters={hasActiveFilters}
+        leadCount={filtered.length}
+      />
     </div>
   )
 }

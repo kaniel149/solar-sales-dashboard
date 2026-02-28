@@ -15,7 +15,7 @@ export function LeadCard({ lead, onClick, isDragging }: { lead: Lead; onClick: (
       {...attributes}
       style={style}
       onClick={onClick}
-      className={`bg-dark-700 rounded-lg p-3 cursor-pointer border border-dark-600 hover:border-dark-400 transition-all group ${
+      className={`bg-dark-700 rounded-lg p-3 cursor-pointer border border-dark-600 hover:border-dark-400 transition-all group min-h-[44px] touch-manipulation ${
         isDragging ? 'opacity-90 shadow-2xl ring-2 ring-brand-blue scale-105' : ''
       }`}
       dir="rtl"

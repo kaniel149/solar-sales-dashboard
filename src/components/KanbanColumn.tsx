@@ -14,7 +14,7 @@ export function KanbanColumn({ stage, leads, onSelectLead }: Props) {
   return (
     <div
       ref={setNodeRef}
-      className={`flex-shrink-0 w-[280px] sm:w-[300px] flex flex-col rounded-xl transition-colors ${
+      className={`flex-shrink-0 w-[85vw] sm:w-[300px] snap-center flex flex-col rounded-xl transition-colors ${
         isOver ? 'bg-dark-600/50 ring-2 ring-brand-blue/30' : 'bg-dark-800/50'
       }`}
     >

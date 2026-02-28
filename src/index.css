@@ -31,3 +31,33 @@ body {
   scrollbar-width: thin;
   scrollbar-color: #3a3a4a #111118;
 }
+
+/* Mobile slide-up animation for filter drawer */
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+.animate-slide-up {
+  animation: slideUp 0.25s ease-out;
+}
+
+/* Safe area for bottom nav on notched devices */
+.safe-area-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Snap scroll for mobile kanban */
+@media (max-width: 767px) {
+  .snap-x {
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+  }
+  .snap-center {
+    scroll-snap-align: center;
+  }
+}
+
+/* Touch-friendly: prevent accidental double-tap zoom */
+.touch-manipulation {
+  touch-action: manipulation;
+}
